@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#202020">
+<title>Que las cuotas lleguen y cuadren | REDAL</title>
+<style>
+@font-face{font-family:Friends;src:url("assets/fonts/FRIENDS-REGULAR.TTF") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:Friends;src:url("assets/fonts/FRIENDS-SEMIBOLD.TTF") format("truetype");font-weight:600;font-display:swap}
+@font-face{font-family:Friends;src:url("assets/fonts/FRIENDS-BLACK.TTF") format("truetype");font-weight:800;font-display:swap}
+:root{--blue:#4055f5;--green:#58d296;--cyan:#71cde0;--orange:#ff5b32;--dark:#202020;--white:#fff;--pad:clamp(22px,4vw,76px)}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;background:var(--dark);color:#fff;font-family:Friends,Arial,sans-serif}
+body{overflow:hidden}
+button{font:inherit;cursor:pointer}
+#app{position:relative;width:100%;height:100svh;min-height:520px;overflow:hidden;background:var(--dark)}
+.screen{position:absolute;inset:0;width:100%;height:100%;min-height:100%;overflow:auto;visibility:hidden;transform:translateX(-100%);transition:transform .48s cubic-bezier(.22,.75,.25,1),visibility .48s;background:var(--dark)}
+.screen.active{z-index:2;visibility:visible;transform:translateX(0)}
+.screen.leaving{z-index:1;visibility:visible;transform:translateX(100%)}
+.screen-inner{position:relative;width:100%;min-height:100%;overflow:hidden}
+.brand{position:absolute;z-index:5;top:5%;right:5%;width:clamp(115px,11vw,210px);height:auto}
+button:focus-visible{outline:3px solid var(--orange);outline-offset:4px}
+.player-bar{position:relative;z-index:5;display:flex;align-items:flex-start;gap:8px;width:max-content;color:#fff}
+.audio-control{position:relative;flex:none;width:48px;height:63px}
+.audio-toggle{position:absolute;z-index:2;top:6px;left:6px;width:36px;height:36px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:var(--green);color:#06130c}
+.audio-toggle:hover{filter:brightness(.92)}
+.audio-icon{width:15px;height:15px;fill:currentColor}
+.progress-ring{position:absolute;inset:0;width:48px;height:48px;overflow:visible;transform:rotate(-90deg)}
+.ring-track,.ring-progress{fill:none;stroke-width:2.5}
+.ring-track{stroke:rgba(255,255,255,.45)}
+.ring-progress{stroke:var(--green);stroke-linecap:round;stroke-dasharray:132;stroke-dashoffset:132;transition:stroke-dashoffset .2s linear}
+.audio-remaining{position:absolute;left:50%;bottom:0;transform:translateX(-50%);font-size:10px;line-height:1;white-space:nowrap;color:#fff}
+.speaker{width:34px;height:34px;object-fit:contain;margin:10px 0 0 2px}
+.screen-label{display:block;color:var(--green);font-size:clamp(14px,1.15vw,22px);font-weight:600}
+.cover{height:100%;min-height:100svh;background:#101010}
+.cover-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+.cover-shade{position:absolute;inset:0;background:linear-gradient(90deg,transparent 42%,rgba(0,0,0,.12) 58%,rgba(0,0,0,.28))}
+.cover-copy{position:absolute;z-index:2;left:59%;top:18%;width:34%;max-width:680px}
+.cover-copy .brand{position:static;width:clamp(130px,10vw,190px);margin:0 0 clamp(42px,7vh,86px)}
+.cover h1{margin:4px 0 24px;font-size:clamp(38px,4.4vw,80px);font-weight:800;line-height:.98;letter-spacing:-.03em}
+.start-button{min-width:clamp(110px,9vw,170px);min-height:48px;padding:10px 24px;border:0;border-radius:8px;background:var(--green);color:#111;font-size:clamp(15px,1.25vw,22px);font-weight:600;transition:transform .18s,filter .18s}
+.start-button:hover{transform:translateY(-2px);filter:brightness(.95)}
+.menu{background:#202020}
+.menu .brand{top:4%;right:3.6%;width:clamp(125px,9vw,175px)}
+.menu-head{position:absolute;left:7.5%;top:13%;width:44%;max-width:790px}
+.menu-head h1{margin:6px 0 15px;color:var(--green);font-weight:800;font-size:clamp(28px,2.45vw,46px);line-height:.98}
+.menu-intro{display:flex;align-items:flex-start;gap:14px;max-width:780px}
+.menu-intro p{margin:2px 0 0;font-size:clamp(12px,1.08vw,20px);line-height:1.25}
+.menu-grid{position:absolute;left:7.5%;right:7.5%;bottom:7%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,38px);align-items:end}
+.lesson-card{position:relative;display:block;border:0;padding:0;background:none;text-align:left;transition:transform .2s;overflow:hidden;border-radius:8px}
+.lesson-card:hover{transform:translateY(-5px)}
+.lesson-card img{display:block;width:100%;height:auto;max-height:37vh;object-fit:cover}
+.lesson-card:focus-visible{outline:4px solid var(--green);outline-offset:4px}
+.menu-footer{position:absolute;left:7.5%;bottom:2.5%;font-size:11px;color:#bbb}
+.popup{background:#111}
+.popup-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+.popup::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.06);pointer-events:none}
+.popup-brand{position:absolute;z-index:4;right:4%;top:3.5%;width:clamp(104px,7.2vw,138px)}
+.close-button{position:absolute;z-index:6;right:7.3%;top:10%;width:clamp(34px,3.2vw,58px);height:clamp(34px,3.2vw,58px);padding:0;border:0;background:transparent}
+.close-button img{width:100%;height:100%;object-fit:contain}
+.popup-player{position:absolute;z-index:6;left:5.8%;top:13%;color:#111}
+.popup-player .audio-remaining{color:#fff}
+.popup-title{position:absolute;z-index:3;left:9%;top:14%;width:44%;margin:0;color:#fff;font-size:clamp(24px,2.35vw,45px);line-height:.96;font-weight:800;letter-spacing:-.025em}
+.popup-title small{display:block;margin-bottom:.3em;font-size:.38em;font-weight:400;letter-spacing:0}
+.popup-copy{position:absolute;z-index:3;left:9%;top:28%;width:40%;max-width:700px;font-size:clamp(12px,1.08vw,20px);line-height:1.3}
+.popup-copy p{margin:0 0 1em}
+.popup21 .popup-art{object-position:center}
+.popup21 .popup-title{top:14%;left:9%;width:40%;font-size:clamp(24px,2.45vw,47px)}
+.popup21 .popup-copy{top:29%;left:9%;width:38%}
+.example-card{position:absolute;z-index:3;right:11%;top:19%;width:30%;color:#fff}
+.example-body{padding:12px 14px;border:1px solid rgba(255,255,255,.8);border-top:0;border-radius:0 0 8px 8px;background:rgba(25,39,166,.24);font-size:clamp(11px,.92vw,17px);line-height:1.28}
+.example-body p{margin:0 0 .75em}
+.popup22 .popup-title{top:17%;left:9%;width:43%}
+.popup22 .popup-copy{top:31%;left:9%;width:42%;max-width:720px}
+.popup23 .popup-title{top:7%;left:7%;width:75%;font-size:clamp(25px,2.2vw,42px)}
+.popup23 .popup-copy{top:25%;left:8%;width:56%;max-width:none;font-size:clamp(11px,.98vw,18px)}
+.question-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px;padding-top:4px}
+.question{display:grid;grid-template-columns:clamp(28px,2.5vw,46px) minmax(0,1fr);gap:9px;align-items:center;min-height:46px}
+.question img{width:100%;max-height:40px;object-fit:contain}
+.question p{margin:0}
+.popup23 .closing-note{position:absolute;z-index:3;left:8%;top:70%;width:51%;padding:14px 18px;border:1px solid var(--orange);border-radius:8px;color:#fff;font-size:clamp(11px,.96vw,18px);line-height:1.25}
+@media(max-width:900px){
+ .cover-copy{left:57%;top:19%;width:38%}
+ .cover-copy .brand{margin-bottom:5vh}
+ .menu-head{left:6%;top:11%;width:55%}
+ .menu-grid{left:6%;right:6%;bottom:7%;gap:14px}
+ .lesson-card img{max-height:33vh}
+ .popup-player{left:4%;top:10%}
+ .popup-brand{right:3%;top:2.5%}
+ .close-button{right:5%;top:9%}
+ .popup-title,.popup21 .popup-title{left:8%;top:14%;width:43%}
+ .popup-copy,.popup21 .popup-copy{left:8%;top:29%;width:40%}
+ .example-card{right:8%;top:19%;width:32%}
+ .popup22 .popup-title{top:17%;left:8%;width:46%}
+ .popup22 .popup-copy{top:33%;left:8%;width:44%}
+ .popup23 .popup-title{left:6%;top:6%;width:82%}
+ .popup23 .popup-copy{left:7%;top:25%;width:62%}
+ .popup23 .closing-note{left:7%;top:74%;width:55%}
+}
+@media(max-width:700px){
+ #app{min-height:480px}
+ .screen{overflow-y:auto;overflow-x:hidden}
+ .cover{min-height:100svh}
+ .cover-art{object-position:43% center}
+ .cover-shade{background:linear-gradient(180deg,rgba(0,0,0,.2),rgba(0,0,0,.78))}
+ .cover-copy{left:7%;top:9%;width:86%}
+ .cover-copy .brand{width:122px;margin:0 0 22vh}
+ .cover h1{font-size:clamp(34px,10vw,54px);max-width:440px}
+ .start-button{min-height:46px}
+ .menu{min-height:100svh;overflow-y:auto}
+ .menu .brand{top:18px;right:18px;width:100px}
+ .menu-head{position:relative;left:auto;top:auto;width:auto;padding:95px 22px 0}
+ .menu-head h1{font-size:30px;max-width:400px}
+ .menu-intro p{font-size:14px}
+ .menu-grid{position:relative;left:auto;right:auto;bottom:auto;margin:26px 20px 36px;display:grid;grid-template-columns:1fr;gap:28px}
+ .lesson-card img{max-height:none;width:100%}
+ .menu-footer{position:relative;left:auto;bottom:auto;margin:0 22px 24px}
+ .popup{min-height:100svh;overflow-y:auto}
+ .popup-art{height:100%;min-height:100%;object-fit:cover;object-position:center}
+ .popup-brand{right:18px;top:16px;width:92px}
+ .close-button{top:66px;right:20px;width:38px;height:38px}
+ .popup-player{left:18px;top:18px;transform:scale(.9);transform-origin:top left}
+ .popup-title,.popup21 .popup-title,.popup22 .popup-title,.popup23 .popup-title{left:7%;top:14%;width:82%;font-size:clamp(25px,8vw,38px)}
+ .popup21 .popup-title{top:13%;width:70%}
+ .popup-copy,.popup21 .popup-copy,.popup22 .popup-copy,.popup23 .popup-copy{position:relative;left:auto;top:auto;width:auto;max-width:none;margin:0;padding:0}
+ .popup21 .popup-copy{position:absolute;left:7%;top:30%;width:52%;font-size:13px}
+ .example-card{right:6%;top:56%;width:88%}
+ .popup22 .popup-title{top:13%;width:80%}
+ .popup22 .popup-copy{position:absolute;left:7%;top:30%;width:54%;font-size:13px}
+ .popup23 .popup-title{top:11%;font-size:clamp(23px,7.3vw,34px);width:86%}
+ .popup23 .popup-copy{position:absolute;left:7%;top:35%;width:86%;font-size:13px}
+ .question-grid{grid-template-columns:1fr;gap:4px}
+ .question{grid-template-columns:30px 1fr;min-height:38px}
+ .question img{max-height:29px}
+ .popup23 .closing-note{position:relative;left:auto;top:auto;width:auto;margin:14px 7% 30px;padding:12px;font-size:13px}
+ .popup23 .screen-inner{min-height:100svh;padding-bottom:20px}
+ .popup21 .screen-inner{min-height:920px}
+ .popup22 .screen-inner{min-height:900px}
+ .popup23 .screen-inner{min-height:1160px}
+}
+@media(prefers-reduced-motion:reduce){.screen{transition:none}.lesson-card,.start-button{transition:none}}
+.reference-stage{position:relative;width:min(100vw,176.12vh);height:min(100svh,56.78vw);margin:auto;aspect-ratio:1952.92/1108.27;overflow:hidden;container-type:inline-size;background:#202020}
+.reference-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+.menu-stage .menu-copy{position:absolute;z-index:3;margin:0;color:#fff;font-family:Friends,Arial,sans-serif}
+.menu-module{left:5.97%;top:16.2%;font-size:calc(100cqw * 19.55 / 1952.92);line-height:1;color:#58d793!important;font-weight:600}
+.menu-heading{left:5.97%;top:20.2%;width:47%;font-size:calc(100cqw * 34 / 1952.92);line-height:1.12;font-weight:800;color:#58d793!important}
+.menu-intro-html{left:40.55%;top:16.7%;width:50%;font-size:calc(100cqw * 22 / 1952.92);line-height:1.23}
+.menu-instruction{left:6.05%;top:28.2%;font-size:calc(100cqw * 15 / 1952.92);line-height:1.1;color:#fff}
+.lesson-label{left:9.5%;top:38.5%;width:26%;color:#3155ff!important;text-align:left;line-height:1.05}
+.lesson-label span{display:block;font-size:calc(100cqw * 17.59 / 1952.92);font-weight:400;margin-bottom:.3em}
+.lesson-label strong{display:block;font-size:calc(100cqw * 36 / 1952.92);font-weight:800}
+.label-22{left:39.7%}.label-23{left:66.8%;width:27%}
+.menu-hit{position:absolute;z-index:5;top:33.5%;height:60%;border:0;background:transparent;cursor:pointer}
+.menu-hit:hover{background:rgba(255,255,255,.025)}.menu-hit:focus-visible{outline:3px solid #58d793;outline-offset:-6px}
+.hit-21{left:5.5%;width:29%}.hit-22{left:35.5%;width:29%}.hit-23{left:65.5%;width:29%}
+.menu-audio{position:absolute;z-index:6;left:37.6%;top:14.5%}
+.mobile-menu-cards{display:none}
+#cover .cover-shade{display:none}
+#cover .cover-copy{left:59.25%;top:24%;width:35%;max-width:none}
+#cover .cover-copy .brand{width:clamp(115px,10vw,190px);margin:0 0 clamp(26px,3vh,40px)}
+.cover-course{color:#f2f2f2;font-size:clamp(12px,1.3vw,22px);line-height:1.3;margin:0 0 clamp(22px,3vh,42px)}
+#cover .module{font-size:clamp(15px,1.6vw,31px);margin:0 0 12px}
+#cover h1{font-size:clamp(38px,4vw,75px);line-height:1.08;margin:0 0 24px;letter-spacing:0}
+#cover .start-button{min-width:0;min-height:0;width:clamp(110px,10vw,190px);height:clamp(42px,4.3vw,82px);padding:0;border:0;border-radius:8px;background:transparent;color:#fff;font-size:clamp(14px,1.3vw,25px);position:absolute;left:5%;top:calc(100% + 2.2vh)}
+.popup-brand{display:none!important}
+@media(max-width:700px){
+ #app{overflow:auto}
+ .screen{overflow:auto}
+ .screen.active{display:block}
+ #cover{min-height:100svh;height:100svh}
+ #cover .cover-art{object-fit:cover}
+ #cover .cover-copy{left:7%;top:7%;width:86%;padding:14px;border-radius:10px;background:rgba(0,0,0,.34)}
+ #cover .cover-copy .brand{width:clamp(180px,58vw,235px);margin-bottom:12px}
+ #cover .module{font-size:19px;margin-bottom:2px}
+ #cover h1{font-size:clamp(34px,9vw,52px);line-height:1.04;margin:0 0 16px}
+ #cover .start-button{position:static;width:138px;height:48px;background:#58d793;color:#101010}
+ #cover .cover-copy .brand{width:120px;margin-bottom:18px}
+ .cover-course{color:#f2f2f2;font-size:clamp(12px,1.3vw,22px);line-height:1.3;margin:0 0 clamp(22px,3vh,42px)}
+ #cover .module{font-size:19px}
+ #cover h1{font-size:clamp(34px,9vw,52px)}
+ #cover .start-button{left:0;top:calc(100% + 12px);position:relative;width:138px;height:48px;background:#58d296;color:#111}
+ .menu-stage{display:flex;flex-direction:column;gap:14px;width:100vw;height:auto;aspect-ratio:auto;min-height:100svh;padding:24px 18px;background:#202020}
+ .menu-stage .reference-art{display:none}
+ .menu-stage .menu-copy{position:static;left:auto;top:auto;width:auto;color:#fff!important;font-size:16px;line-height:1.35}
+ .menu-module{order:1;color:#58d793!important;font-size:17px!important}
+ .menu-heading{order:2;font-size:clamp(22px,7vw,32px)!important;line-height:1.05!important}
+ .menu-intro-html{order:3;font-size:15px!important}
+ .menu-instruction{order:4;font-size:13px!important;color:#fff!important}
+ .lesson-label,.menu-hit{display:none!important}
+ .mobile-menu-cards{display:grid;order:5;grid-template-columns:1fr;gap:14px;width:100%}
+ .mobile-card{display:flex;flex-direction:column;align-items:stretch;min-height:245px;padding:14px 14px 0;border:0;border-radius:10px;overflow:hidden;background:#fff;color:#3155ff;text-align:left}
+ .mobile-card span{font-size:13px;line-height:1.2}
+ .mobile-card strong{font-size:21px;line-height:1.08;margin:2px 0 12px}
+ .mobile-card img{display:block;width:calc(100% + 28px);height:145px;margin:auto -14px 0;object-fit:cover;object-position:center 36%}
+ .mobile-card:hover{filter:brightness(.97)}
+ .menu-audio{position:relative;left:auto;top:auto;order:6;transform:none;width:max-content}
+ .menu-stage .reference-art{height:auto;aspect-ratio:1952.92/1108.27}
+ .menu-stage .menu-copy{font-size:clamp(11px,2.5vw,17px)}
+ .menu-heading{font-size:clamp(11px,3.5vw,22px)}
+ .lesson-label span{font-size:clamp(7px,1.4vw,11px)}
+ .lesson-label strong{font-size:clamp(9px,2.1vw,16px)}
+ .menu-hit{height:56%}
+ 
+ .popup{overflow-y:auto;min-height:100svh}
+}
+#cover .cover-copy{left:59.27%;top:24.3%;width:40%;max-width:none;padding:0}
+#cover .cover-copy .brand{position:static;display:block;width:clamp(185px,12.8vw,245px);height:auto;margin:0 0 clamp(12px,1.2vh,14px)}
+#cover .cover-course{display:none}
+#cover .module{color:#58d793;font-family:Friends,Arial,sans-serif;font-weight:400;font-size:clamp(24px,1.6vw,30.79px);line-height:1.2;margin:0}
+#cover h1{max-width:none;width:100%;color:#58d793;font-family:Friends,Arial,sans-serif;font-size:clamp(48px,3.91vw,75px);font-weight:800;line-height:1.08;letter-spacing:0;margin:0 0 clamp(14px,1.3vh,16px)}
+#cover .start-button{position:static;display:inline-flex;align-items:center;justify-content:center;width:clamp(132px,7.8vw,150px);height:clamp(46px,4.8vh,52px);min-width:0;min-height:0;padding:0;border:0;border-radius:10px;background:#58d793;color:#101010;font-family:Friends,Arial,sans-serif;font-size:clamp(18px,1.29vw,24.78px);font-weight:600;line-height:1}
+/* Pop-ups: 16:9 con panel del SVG alineado a las referencias PDF. */
+.popup .screen-inner{position:absolute;left:50%;top:50%;width:min(100vw,177.7778svh);height:min(100svh,56.25vw);min-height:0;margin:0;aspect-ratio:16/9;overflow:hidden;container-type:inline-size;transform:translate(-50%,-50%)}
+.popup-panel,.popup-art{position:absolute;left:9.635%;top:12.59%;width:80.73%;height:74.74%;object-fit:fill}
+.popup-panel{z-index:0}.popup-art{z-index:1}.popup::after{display:none}
+.popup-art{display:block;overflow:hidden;pointer-events:none}
+.popup-title,.popup-copy,.example-card,.closing-note{z-index:3}
+.popup-player{left:12%;top:14%;color:#fff}
+.popup-title{left:15%;top:26.5%;width:45%;font-size:clamp(34px,3.35cqw,64px);line-height:.98;letter-spacing:-.025em}
+.popup-title small{font-size:.34em;margin-bottom:.28em}
+.popup-copy{left:15%;top:37.5%;width:36.5%;max-width:none;font-size:clamp(16px,1.15cqw,22px);line-height:1.32}
+.popup21 .popup-title{left:15%;top:26.5%;width:42%;font-size:clamp(34px,3.35cqw,64px)}
+.popup21 .popup-copy{left:15%;top:37.5%;width:36.5%;font-size:clamp(16px,1.15cqw,22px)}
+.example-card{right:18.4%;top:27.3%;width:28%}
+.example-heading{display:flex;align-items:center;width:74%;height:40px;padding:0 20px;color:#151515;font-size:clamp(15px,1.05cqw,20px);font-weight:600}
+.example-body{margin:56px 0 0;padding:0 0 0 8%;border:0;border-radius:0;background:transparent;font-size:clamp(15px,.96cqw,18.5px);line-height:1.3}
+.popup22 .popup-title{left:17.1%;top:25.8%;width:57%;font-size:clamp(36px,3.4cqw,65px)}
+.popup22 .popup-copy{left:17.1%;top:36.2%;width:34.5%;font-size:clamp(16px,1.18cqw,22.5px);line-height:1.34}
+.popup22 .popup-copy p{margin-bottom:1.28em}
+.popup23 .popup-title{left:14.5%;top:20.3%;width:68%;font-size:clamp(35px,3.35cqw,64px);line-height:.99}
+.popup23 .popup-copy{left:15.8%;top:33%;width:62%;font-size:clamp(15px,1.12cqw,21.5px);line-height:1.32}
+.popup23 .question-grid{grid-template-columns:1fr 1fr;gap:10px 2.5%;padding-top:12px}
+.popup23 .question{grid-template-columns:clamp(34px,2.4cqw,46px) minmax(0,1fr);gap:12px;min-height:clamp(58px,4.2cqw,80px)}
+.popup23 .question img{max-height:48px}
+.popup23 .closing-note{left:15.8%;top:68.8%;width:34.2%;padding:14px 18px;font-size:clamp(15px,1.12cqw,21.5px);line-height:1.3}
+@media(max-width:700px){
+ .popup{overflow-y:auto;overflow-x:hidden;min-height:100svh}
+ .popup .screen-inner{position:relative;left:auto;top:auto;transform:none;width:100%;height:auto;min-height:1260px;margin:0;aspect-ratio:auto;overflow:hidden}
+ .popup-panel{left:3%;top:3%;width:94%;height:94%;object-fit:fill}
+ .popup-art{left:3%;top:auto;bottom:3%;width:94%;height:auto;aspect-ratio:1549.95/807.23}
+ .popup-player{left:7%;top:5%;transform:scale(.85);transform-origin:top left}
+ .close-button{right:7%;top:5%;width:42px;height:42px}
+ .popup-title,.popup21 .popup-title,.popup22 .popup-title,.popup23 .popup-title{left:7%;top:12%;width:84%;font-size:clamp(30px,8vw,42px)}
+ .popup21 .popup-copy,.popup22 .popup-copy,.popup23 .popup-copy{left:7%;top:26%;width:84%;font-size:15px;line-height:1.35}
+ .popup21 .popup-title{top:12%;width:77%}.popup21 .popup-copy{top:24%;width:75%}
+ .example-card{left:7%;right:auto;top:50%;width:86%}.example-heading{height:38px;padding-left:12px;font-size:14px}.example-body{margin-top:42px;padding-left:12px;font-size:14px}
+ .popup22 .popup-title{top:12%;width:84%}.popup22 .popup-copy{top:25%;width:82%}.popup22 .popup-copy p{margin-bottom:1em}
+ .popup23 .popup-title{top:11%;width:84%;font-size:clamp(28px,7.3vw,38px)}
+ .popup23 .popup-copy{top:24%;width:84%;font-size:14px}
+ .popup23 .question-grid{grid-template-columns:1fr;gap:4px;padding-top:10px}
+ .popup23 .question{grid-template-columns:32px minmax(0,1fr);gap:10px;min-height:48px}
+ .popup23 .question img{max-height:32px}
+ .popup23 .closing-note{left:7%;top:64%;width:82%;padding:12px;font-size:14px}
+}
+#cover .cover-copy{left:59.27%;top:24.3%;width:40%;max-width:none;padding:0}
+#cover .cover-copy .brand{position:static;display:block;width:clamp(185px,12.8vw,245px);height:auto;margin:0 0 clamp(12px,1.2vh,14px)}
+#cover .module{color:#58d793;font-family:Friends,Arial,sans-serif;font-weight:400;font-size:clamp(24px,1.6vw,30.79px);line-height:1.2;margin:0}
+#cover h1{max-width:none;width:100%;color:#58d793;font-family:Friends,Arial,sans-serif;font-size:clamp(48px,3.91vw,75px);font-weight:800;line-height:1.08;letter-spacing:0;margin:0 0 clamp(14px,1.3vh,16px)}
+#cover .start-button{position:static;display:inline-flex;align-items:center;justify-content:center;width:clamp(132px,7.8vw,150px);height:clamp(46px,4.8vh,52px);min-width:0;min-height:0;padding:0;border:0;border-radius:10px;background:#58d793;color:#101010;font-family:Friends,Arial,sans-serif;font-size:clamp(18px,1.29vw,24.78px);font-weight:600;line-height:1}
+@media(max-width:700px){
+ #cover .cover-copy{left:7%;top:7%;width:86%;padding:14px;border-radius:10px;background:rgba(0,0,0,.34)}
+ #cover .cover-copy .brand{width:clamp(180px,58vw,235px);margin-bottom:12px}
+ #cover .module{font-size:19px;margin-bottom:2px}
+ #cover h1{font-size:clamp(34px,9vw,52px);line-height:1.04;margin:0 0 16px}
+ #cover .start-button{position:static;width:138px;height:48px;background:#58d793;color:#101010}
+}
+.menu-brand{position:absolute;z-index:4;top:4.1%;right:4.5%;width:clamp(150px,9.7vw,190px);height:auto}
+.menu-module{left:5.97%;top:13.7%;font-size:clamp(16px,.96vw,19.55px);line-height:1.2}
+.menu-heading{left:5.97%;top:16.1%;width:31%;font-size:clamp(36px,2.44vw,47.64px);line-height:1.087;font-weight:800;color:#58d793!important}
+.menu-heading span{display:block;white-space:nowrap}
+.menu-intro-html{left:40.55%;top:15.35%;width:52%;font-size:clamp(17px,1.13vw,22px);line-height:1.36}
+.menu-instruction{left:6.05%;top:26.5%;width:19%;font-size:clamp(12px,.8vw,15px);line-height:1.22}
+.lesson-label{top:37.1%;width:27%}
+.lesson-label span{font-size:clamp(14px,.9vw,17.59px);margin-bottom:0}
+.lesson-label strong{font-size:clamp(30px,2.84vw,55.46px);line-height:.88;font-weight:800}
+.label-22{left:39.7%;width:27%}.label-23{left:66.8%;width:29%}
+ .menu-audio{left:40.55%;top:4%;transform:scale(.78);transform-origin:top left}
+.menu-logo-home{position:absolute;z-index:7;left:81.5%;top:.5%;width:14%;height:8%;padding:0;border:0;background:transparent}
+.menu-logo-home img{display:none}
+.audio-hint{position:absolute;left:0;top:62px;display:none;width:230px;max-width:34vw;color:#fff;font-size:12px;line-height:1.2;font-weight:400}
+.audio-hint.visible{display:block}
+.menu-audio .audio-hint{top:56px;font-size:11px}
+@media(max-width:700px){
+ .menu-logo-home{left:auto;top:18px;right:18px;width:154px;height:auto;display:block}
+ .menu-logo-home img{display:block;width:100%;height:auto}
+ .menu-heading{width:auto;font-size:clamp(24px,7.4vw,34px)!important;line-height:1.05!important}
+ .menu-heading span{white-space:normal}
+ .menu-intro-html{font-size:15px!important;line-height:1.4}
+ .menu-instruction{font-size:13px!important}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<section class="screen cover active" id="cover" aria-label="Portada">
+ <div class="screen-inner">
+  <img class="cover-art" src="assets/images/fondo_inicio.png" alt="">
+  
+  <div class="cover-copy">
+   <img class="brand" src="assets/images/logo_blanco_transparente.png" alt="Escuela Nacional Sindical">
+   <span class="screen-label">Módulo 2</span>
+   <h1>Que las cuotas<br>lleguen y cuadren</h1>
+   <button class="start-button" type="button" data-go="menu">Inicio</button>
+  </div>
+ </div>
+</section>
+
+<section class="screen menu" id="menu" aria-label="Menú de lecciones">
+ <div class="reference-stage menu-stage">
+  <img class="reference-art" src="assets/art-menu.svg" alt="">
+  <button class="menu-logo-home" type="button" data-go="cover" aria-label="Volver a la portada"><img src="assets/images/logo_blanco_transparente.png" alt=""></button>
+  <div class="menu-copy menu-module">Lección 2</div>
+  <h1 class="menu-copy menu-heading"><span>¿DE DÓNDE SALEN LAS</span><span>CUOTAS SINDICALES?</span></h1>
+  <p class="menu-copy menu-intro-html">Una organización sindical necesita recursos para sostener su vida cotidiana: reuniones, formación, asesorías, comunicaciones, desplazamientos, negociación, acompañamiento a sus afiliados y muchas otras tareas. Una de sus principales fuentes de financiación son las cuotas sindicales.</p>
+  <p class="menu-copy menu-instruction">Click sobre los botones<br>para tener más información</p>
+  <div class="mobile-menu-cards">
+   <button class="mobile-card" type="button" data-go="lesson21"><span>Lección 2.1.</span><strong>Cuotas ordinarias</strong><img src="assets/images/mobile_card_2.1.png" alt="Personas afiliadas saludándose"></button>
+   <button class="mobile-card" type="button" data-go="lesson22"><span>Lección 2.2.</span><strong>Cuotas extraordinarias</strong><img src="assets/images/mobile_card_2.2.png" alt="Persona revisando documentos"></button>
+   <button class="mobile-card" type="button" data-go="lesson23"><span>Lección 2.3.</span><strong>Antes de pedir un descuento: revisar los estatutos</strong><img src="assets/images/mobile_card_2.3.png" alt="Personas revisando información"></button>
+  </div>
+  <div class="menu-copy lesson-label label-21"><span>Lección 2.1.</span><strong>Cuotas<br>ordinarias</strong></div>
+  <div class="menu-copy lesson-label label-22"><span>Lección 2.2.</span><strong>Cuotas<br>extraordinarias</strong></div>
+  <div class="menu-copy lesson-label label-23"><span>Lección 2.3.</span><strong>Antes de pedir un<br>descuento: revisar<br>los estatutos</strong></div>
+  <button class="menu-hit hit-21" type="button" data-go="lesson21" aria-label="Abrir lección 2.1: Cuotas ordinarias"></button>
+  <button class="menu-hit hit-22" type="button" data-go="lesson22" aria-label="Abrir lección 2.2: Cuotas extraordinarias"></button>
+  <button class="menu-hit hit-23" type="button" data-go="lesson23" aria-label="Abrir lección 2.3: Antes de pedir un descuento, revisar los estatutos"></button>
+  <div class="menu-audio player-bar" data-track="menu">
+   <div class="audio-control"><button class="audio-toggle" type="button" aria-label="Reproducir audio"><svg class="audio-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></button><svg class="progress-ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="ring-track" cx="24" cy="24" r="21"></circle><circle class="ring-progress" cx="24" cy="24" r="21"></circle></svg><span class="audio-remaining" aria-live="off">-- s</span></div>
+   <img class="speaker" src="assets/svg/icono-sonido.svg" alt=""><span class="audio-hint" role="status" aria-live="polite">Puedes pulsar play para escuchar el audio.</span>
+  </div>
+ </div>
+</section>
+<section class="screen popup popup21" id="lesson21" aria-label="Lección 2.1. Cuotas ordinarias">
+ <div class="screen-inner">
+  <img class="popup-panel" src="assets/svg/Recurso%2029.svg" alt="">
+  <svg class="popup-art" viewBox="0 0 1549.95 807.23" aria-hidden="true"><defs><clipPath id="popup-shape-1" clipPathUnits="userSpaceOnUse"><path d="M1549.95,301.21v459.12c0,25.8-21.11,46.91-46.91,46.91H46.91c-25.8,0-46.91-21.11-46.91-46.91V46.91C0,21.11,21.11,0,46.91,0h1230.91c10,0,19.53,4.29,26.17,11.77l22.78,25.69,16.86,19,44.13,49.72,26.62,30.02,100.27,113.01,26.06,28.3c5.95,6.46,9.25,14.91,9.25,23.69Z"/></clipPath></defs><image href="assets/images/popup_btn_leccion2.1.png" x="0" y="0" width="1549.95" height="807.23" preserveAspectRatio="none" clip-path="url(#popup-shape-1)"/></svg>
+  <button class="close-button" type="button" data-go="menu" aria-label="Volver al menú"><img src="assets/images/btn_cerrar_normal.png" data-normal="assets/images/btn_cerrar_normal.png" data-hover="assets/images/btn_cerrar_pasarcursor.png" alt=""></button>
+  <div class="player-bar popup-player" data-track="lesson21">
+   <div class="audio-control">
+    <button class="audio-toggle" type="button" aria-label="Reproducir audio"><svg class="audio-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+    <svg class="progress-ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="ring-track" cx="24" cy="24" r="21"></circle><circle class="ring-progress" cx="24" cy="24" r="21"></circle></svg>
+    <span class="audio-remaining" aria-live="off">-- s</span>
+   </div><img class="speaker" src="assets/svg/icono-sonido.svg" alt=""><span class="audio-hint" role="status" aria-live="polite">Puedes pulsar play para escuchar el audio.</span>
+  </div>
+  <h1 class="popup-title"><small>Lección 2.1.</small>Cuotas ordinarias</h1>
+  <div class="popup-copy"><p>Las funciones concretas de cada cargo dependen de la ley y, especialmente, de los estatutos de cada organización. Para este curso usaremos una división básica que ayuda a comprender las responsabilidades administrativas.</p></div>
+  <div class="example-card">
+   <div class="example-heading">Ejemplo de SINTRACOM&#218;N</div>
+   <div class="example-body" id="example-body">
+    <p>Los estatutos establecen una cuota ordinaria mensual equivalente al 1% del salario básico.</p>
+    <p>Si una persona tiene un salario básico de <strong>$2.500.000</strong>, su cuota esperada para ese mes será de <strong>$25.000</strong>.</p>
+    <p>Este cálculo parece sencillo para una persona. El reto aparece cuando deben controlarse decenas o cientos de afiliados y, además, existen novedades durante el mes.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="screen popup popup22" id="lesson22" aria-label="Lección 2.2. Cuotas extraordinarias">
+ <div class="screen-inner">
+  <img class="popup-panel" src="assets/svg/Recurso%2029.svg" alt="">
+  <svg class="popup-art" viewBox="0 0 1549.95 807.23" aria-hidden="true"><defs><clipPath id="popup-shape-2" clipPathUnits="userSpaceOnUse"><path d="M1549.95,301.21v459.12c0,25.8-21.11,46.91-46.91,46.91H46.91c-25.8,0-46.91-21.11-46.91-46.91V46.91C0,21.11,21.11,0,46.91,0h1230.91c10,0,19.53,4.29,26.17,11.77l22.78,25.69,16.86,19,44.13,49.72,26.62,30.02,100.27,113.01,26.06,28.3c5.95,6.46,9.25,14.91,9.25,23.69Z"/></clipPath></defs><image href="assets/images/popup_btn_leccion2.2.png" x="0" y="0" width="1549.95" height="807.23" preserveAspectRatio="none" clip-path="url(#popup-shape-2)"/></svg>
+  <button class="close-button" type="button" data-go="menu" aria-label="Volver al menú"><img src="assets/images/btn_cerrar_normal.png" data-normal="assets/images/btn_cerrar_normal.png" data-hover="assets/images/btn_cerrar_pasarcursor.png" alt=""></button>
+  <div class="player-bar popup-player" data-track="lesson22">
+   <div class="audio-control">
+    <button class="audio-toggle" type="button" aria-label="Reproducir audio"><svg class="audio-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+    <svg class="progress-ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="ring-track" cx="24" cy="24" r="21"></circle><circle class="ring-progress" cx="24" cy="24" r="21"></circle></svg>
+    <span class="audio-remaining" aria-live="off">-- s</span>
+   </div><img class="speaker" src="assets/svg/icono-sonido.svg" alt=""><span class="audio-hint" role="status" aria-live="polite">Puedes pulsar play para escuchar el audio.</span>
+  </div>
+  <h1 class="popup-title"><small>Lección 2.2.</small>Cuotas extraordinarias</h1>
+  <div class="popup-copy">
+   <p>Son aportes adicionales a la cuota ordinaria que se aprueban para atender necesidades específicas de la organización, de acuerdo con las reglas internas y la normatividad aplicable.</p>
+   <p>Por ejemplo, pueden destinarse a una actividad extraordinaria, una campaña, una movilización o una necesidad especial aprobada por la instancia competente.</p>
+   <p>Cuando se trate de cuotas extraordinarias, el sindicato debe conservar el soporte de la decisión que las aprobó y verificar qué requisitos son necesarios para solicitar su descuento.</p>
+  </div>
+ </div>
+</section>
+
+<section class="screen popup popup23" id="lesson23" aria-label="Lección 2.3. Revisar los estatutos">
+ <div class="screen-inner">
+  <img class="popup-panel" src="assets/svg/Recurso%2029.svg" alt="">
+  <svg class="popup-art" viewBox="0 0 1549.95 807.23" aria-hidden="true"><defs><clipPath id="popup-shape-3" clipPathUnits="userSpaceOnUse"><path d="M1549.95,301.21v459.12c0,25.8-21.11,46.91-46.91,46.91H46.91c-25.8,0-46.91-21.11-46.91-46.91V46.91C0,21.11,21.11,0,46.91,0h1230.91c10,0,19.53,4.29,26.17,11.77l22.78,25.69,16.86,19,44.13,49.72,26.62,30.02,100.27,113.01,26.06,28.3c5.95,6.46,9.25,14.91,9.25,23.69Z"/></clipPath></defs><image href="assets/images/popup_btn_leccion2.3.png" x="0" y="0" width="1549.95" height="807.23" preserveAspectRatio="none" clip-path="url(#popup-shape-3)"/></svg>
+  <button class="close-button" type="button" data-go="menu" aria-label="Volver al menú"><img src="assets/images/btn_cerrar_normal.png" data-normal="assets/images/btn_cerrar_normal.png" data-hover="assets/images/btn_cerrar_pasarcursor.png" alt=""></button>
+  <div class="player-bar popup-player" data-track="lesson23">
+   <div class="audio-control">
+    <button class="audio-toggle" type="button" aria-label="Reproducir audio"><svg class="audio-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+    <svg class="progress-ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="ring-track" cx="24" cy="24" r="21"></circle><circle class="ring-progress" cx="24" cy="24" r="21"></circle></svg>
+    <span class="audio-remaining" aria-live="off">-- s</span>
+   </div><img class="speaker" src="assets/svg/icono-sonido.svg" alt=""><span class="audio-hint" role="status" aria-live="polite">Puedes pulsar play para escuchar el audio.</span>
+  </div>
+  <h1 class="popup-title"><small>Lección 2.3.</small>Antes de pedir un descuento: revisar los estatutos</h1>
+  <div class="popup-copy">
+   <p>Antes de revisar una nómina o una consignación bancaria, el sindicato necesita tener claridad sobre sus propias reglas. Los estatutos deben permitir responder, como mínimo:</p>
+   <div class="question-grid">
+    <div class="question"><img src="assets/icons/icono_calculadora.svg" alt=""><p>¿Cuál es el valor o la forma de calcular la cuota?</p></div>
+    <div class="question"><img src="assets/icons/icono_calendario.svg" alt=""><p>¿Cada cuánto debe pagarse?</p></div>
+    <div class="question"><img src="assets/icons/icono_pagar.svg" alt=""><p>¿Cómo se paga?</p></div>
+    <div class="question"><img src="assets/icons/icono_aprobar.svg" alt=""><p>¿Qué instancia puede aprobar cuotas extraordinarias?</p></div>
+    <div class="question"><img src="assets/icons/icono_lista.svg" alt=""><p>¿Quién tiene responsabilidades de registro, manejo y control de estos recursos?</p></div>
+   </div>
+  </div>
+  <p class="closing-note">La norma general es importante, pero cada organización debe revisar siempre sus estatutos vigentes, porque allí se concretan las reglas internas aplicables a sus cuotas.</p>
+ </div>
+</section>
+<audio id="audio-player" preload="metadata"></audio>
+</div>
+<script>
+(() => {
+ const player=document.getElementById("audio-player");
+ const tracks={
+  menu:"assets/audio/Menu.mp3",
+  lesson21:"assets/audio/Pop%20up%202.1.mp3",
+  lesson22:"assets/audio/Pop%20up%202.2.mp3",
+  lesson23:"assets/audio/Pop%20up%202.3.mp3"
+ };
+ let currentTrack="",currentScreen="cover",isTransitioning=false,audioStartTimer=0;
+ const readTrackSet=key=>{try{return new Set(JSON.parse(sessionStorage.getItem(key)||"[]"))}catch{return new Set()}};
+ const autoStartedTracks=readTrackSet("redal02-auto-started");
+ const heardTracks=readTrackSet("redal02-audio-heard");
+ const saveTrackSet=(key,set)=>{try{sessionStorage.setItem(key,JSON.stringify([...set]))}catch{}};
+ const setAudioHint=(track,visible)=>document.querySelectorAll(`.player-bar[data-track="${track}"] .audio-hint`).forEach(hint=>hint.classList.toggle("visible",visible));
+ const ringLength=132;
+ const updateAudioUI=()=>{
+  document.querySelectorAll(".player-bar").forEach(bar=>{
+   const isCurrent=bar.dataset.track===currentTrack;
+   const duration=isCurrent&&Number.isFinite(player.duration)?player.duration:NaN;
+   const remaining=Number.isFinite(duration)?Math.max(0,Math.ceil(duration-player.currentTime)):null;
+   const progress=Number.isFinite(duration)&&duration>0?Math.min(1,Math.max(0,player.currentTime/duration)):0;
+   const isPlaying=isCurrent&&!player.paused&&!player.ended;
+   const button=bar.querySelector(".audio-toggle");
+   const ring=bar.querySelector(".ring-progress");
+   button.innerHTML=isPlaying
+    ?'<svg class="audio-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg>'
+    :'<svg class="audio-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+   button.setAttribute("aria-label",isPlaying?"Detener audio":"Reproducir audio");
+   bar.querySelector(".audio-remaining").textContent=remaining===null?"-- s":remaining+" s";
+   ring.style.strokeDashoffset=String(ringLength*(1-progress));
+  });
+ };
+ const stopAudio=()=>{
+  player.pause();
+  try{player.currentTime=0}catch{}
+  updateAudioUI();
+ };
+ const playTrack=async track=>{
+  const source=tracks[track];if(!source)return;
+  if(currentTrack!==track){player.pause();player.src=source;currentTrack=track}
+  else if(player.ended||(Number.isFinite(player.duration)&&player.currentTime>=player.duration)){player.currentTime=0}
+  updateAudioUI();
+  try{await player.play()}catch{setAudioHint(track,true);updateAudioUI()}
+ };
+ const showScreen=id=>{
+  if(id===currentScreen||isTransitioning)return;
+  const outgoing=document.getElementById(currentScreen),incoming=document.getElementById(id);
+  if(!outgoing||!incoming)return;
+  isTransitioning=true;
+  outgoing.classList.remove("active");outgoing.classList.add("leaving");
+  incoming.classList.add("active");currentScreen=id;
+  window.clearTimeout(audioStartTimer);
+  stopAudio();
+  if(tracks[id]){
+   if(heardTracks.has(id)||autoStartedTracks.has(id))setAudioHint(id,true);
+   else{
+    setAudioHint(id,false);
+    audioStartTimer=window.setTimeout(()=>{
+     if(currentScreen!==id||autoStartedTracks.has(id))return;
+     autoStartedTracks.add(id);saveTrackSet("redal02-auto-started",autoStartedTracks);
+     playTrack(id);
+    },1500);
+   }
+  }
+  incoming.scrollTop=0;
+  window.setTimeout(()=>{outgoing.classList.remove("leaving");isTransitioning=false},500);
+ };
+ document.querySelectorAll("[data-go]").forEach(button=>button.addEventListener("click",()=>showScreen(button.dataset.go)));
+ document.querySelectorAll(".close-button img").forEach(img=>{img.addEventListener("mouseenter",()=>img.src=img.dataset.hover);img.addEventListener("mouseleave",()=>img.src=img.dataset.normal)});
+ document.querySelectorAll(".player-bar").forEach(bar=>{
+  const track=bar.dataset.track;
+  bar.querySelector(".audio-toggle").addEventListener("click",()=>{
+   window.clearTimeout(audioStartTimer);
+   autoStartedTracks.add(track);saveTrackSet("redal02-auto-started",autoStartedTracks);
+   if(currentTrack===track&&!player.paused){stopAudio();setAudioHint(track,true)}
+   else{setAudioHint(track,false);playTrack(track)}
+  });
+ });
+ player.addEventListener("ended",()=>{
+  if(!currentTrack)return;
+  heardTracks.add(currentTrack);saveTrackSet("redal02-audio-heard",heardTracks);
+  setAudioHint(currentTrack,true);
+ });
+ ["loadedmetadata","durationchange","timeupdate","play","pause","ended"].forEach(eventName=>player.addEventListener(eventName,updateAudioUI));
+ updateAudioUI();
+ document.addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&document.querySelector(".popup.active"))showScreen("menu");
+ });
+})();
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
